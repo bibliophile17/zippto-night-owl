@@ -2,8 +2,8 @@ I ran these checks myself on Windows:
 
 - Rebuilt the cleaned dataset from the original `orders.csv`.
 - Reproduced all 12 business answers.
-- Generated `REPORT.md`, `MEMO.md` and `results/analysis.json`.
-- Ran the test suite: 13 passed.
+- Generated `REPORT.md`, the memo (then named `MEMO.md`) and `results/analysis.json`.
+- Ran the test suite on the version before the final corrections: 13 passed.
 - Launched the Streamlit dashboard locally in a browser.
 - Confirmed the dashboard opens on "Since launch".
 - Selected week 2026-08-03 and hour band 00-02 together: both stayed selected.

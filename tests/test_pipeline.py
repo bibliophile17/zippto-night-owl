@@ -55,7 +55,7 @@ def test_experiment_and_scenario():
 
 def test_report_and_memo_match_the_code(tmp_path):
     report.build(tmp_path)
-    for name in ('REPORT.md', 'MEMO.md'):
+    for name in ('REPORT.md', 'CFO_MEMO.md'):
         assert (tmp_path / name).read_text(encoding='utf-8') == (ROOT / name).read_text(encoding='utf-8'), \
             f'{name} is stale: run report.py'
 

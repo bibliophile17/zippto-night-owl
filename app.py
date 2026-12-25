@@ -43,6 +43,11 @@ def summary(df, by):
     return g.round(2)
 
 
+def money(x, decimals=0, scale=1, unit=''):
+    sign = '−' if x < 0 else ''
+    return f'{sign}₹{abs(x) / scale:,.{decimals}f}{unit}'
+
+
 def pct(x):
     return '—' if pd.isna(x) else f'{x:.1f}%'
 
@@ -77,8 +82,8 @@ margin_col = 'margin_before_store' if one_group else 'margin_after_store'
 margin_label = 'Margin before store cost / order' if one_group else 'Margin after store cost / order'
 o = o.assign(margin=o[margin_col])
 
-tiles = [('Orders', f'{len(o):,}'), ('GMV', f'₹{o.gmv.sum() / 1e6:,.2f}M'),
-         ('AOV', f'₹{o.gmv.mean():,.0f}'), (margin_label, f'₹{o.margin.mean():,.2f}'),
+tiles = [('Orders', f'{len(o):,}'), ('GMV', money(o.gmv.sum(), 2, 1e6, 'M')),
+         ('AOV', money(o.gmv.mean())), (margin_label, money(o.margin.mean(), 2)),
          ('Repeat rate (all orders)', pct(repeat_rate(o))),
          ('Night repeat rate', pct(night_repeat_rate(o))),
          ('On-time', pct(o.on_time.mean() * 100))]

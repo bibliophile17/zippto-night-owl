@@ -53,7 +53,7 @@ def test_day_only_has_no_night_repeat():
 
 
 def test_night_margin():
-    assert tiles(run(band=NIGHT))['Margin after store cost / order'] == '₹-21.52'
+    assert tiles(run(band=NIGHT))['Margin after store cost / order'] == '−₹21.52'
 
 
 @pytest.mark.parametrize('group, margin', [('free_delivery', '₹37.26'), ('control', '₹61.99')])
