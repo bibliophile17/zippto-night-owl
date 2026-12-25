@@ -1,0 +1,452 @@
+{
+ "quality": {
+  "raw_rows": 340249,
+  "duplicate_rows": 3702,
+  "exact_duplicate_rows": 1133,
+  "conflicting_duplicate_ids": 0,
+  "utc_rows": 102224,
+  "noncanonical_city_rows": 102359,
+  "unknown_city_rows": 0,
+  "city_store_mismatches": 0,
+  "refund_rows_raw": 10128,
+  "refund_rows_unique": 10005,
+  "unmatched_refunds": 0,
+  "test_rows_raw": 917,
+  "cancelled_rows_raw": 8793,
+  "rows_after_dedup": 336547,
+  "clean_orders": 316981
+ },
+ "questions": {
+  "Q1": {
+   "sql": "-- Q1\nSELECT count(*) AS delivered_orders FROM orders;",
+   "rows": [
+    {
+     "delivered_orders": 316981
+    }
+   ]
+  },
+  "Q2": {
+   "sql": "-- Q2\nSELECT city, round(sum(gmv-refund),2) AS net_gmv FROM orders WHERE post GROUP BY 1 ORDER BY 2 DESC;",
+   "rows": [
+    {
+     "city": "Bengaluru",
+     "net_gmv": 32123771.74
+    },
+    {
+     "city": "Mumbai",
+     "net_gmv": 29164027.49
+    },
+    {
+     "city": "Gurugram",
+     "net_gmv": 17017372.66
+    },
+    {
+     "city": "Hyderabad",
+     "net_gmv": 16815852.52
+    }
+   ]
+  },
+  "Q3": {
+   "sql": "-- Q3\nSELECT round(100*avg(night::INT),2) AS night_share_pct FROM orders WHERE post;",
+   "rows": [
+    {
+     "night_share_pct": 16.89
+    }
+   ]
+  },
+  "Q4": {
+   "sql": "-- Q4\nSELECT night, round(avg(gmv),2) AS aov FROM orders WHERE post GROUP BY 1 ORDER BY 1;",
+   "rows": [
+    {
+     "night": false,
+     "aov": 575.3
+    },
+    {
+     "night": true,
+     "aov": 475.08
+    }
+   ]
+  },
+  "Q5": {
+   "sql": "-- Q5\nSELECT night, round(100*avg(on_time::INT),2) AS on_time_pct FROM orders WHERE post GROUP BY 1 ORDER BY 1;",
+   "rows": [
+    {
+     "night": false,
+     "on_time_pct": 66.58
+    },
+    {
+     "night": true,
+     "on_time_pct": 80.31
+    }
+   ]
+  },
+  "Q6": {
+   "sql": "-- Q6 (store-night cost taken from the calendar, so empty store-nights are included)\nSELECT night, round((sum(net_rev-rider-packaging) - CASE WHEN night THEN (SELECT sum(cost) FROM store_nights) ELSE 0 END)/count(*),2) AS cm_per_order\nFROM econ WHERE post GROUP BY night ORDER BY night;",
+   "rows": [
+    {
+     "night": false,
+     "cm_per_order": 97.17
+    },
+    {
+     "night": true,
+     "cm_per_order": -21.52
+    }
+   ]
+  },
+  "Q7": {
+   "sql": "-- Q7\nWITH v AS (SELECT city, sum(net_rev-rider-packaging) m, count(*) n FROM econ WHERE post AND night GROUP BY 1),\ns AS (SELECT city, sum(cost) c FROM store_nights GROUP BY 1)\nSELECT city, round((m-c)/n,2) AS night_cm_per_order FROM v JOIN s USING(city) ORDER BY 2;",
+   "rows": [
+    {
+     "city": "Hyderabad",
+     "night_cm_per_order": -52.14
+    },
+    {
+     "city": "Gurugram",
+     "night_cm_per_order": -50.65
+    },
+    {
+     "city": "Mumbai",
+     "night_cm_per_order": -9.41
+    },
+    {
+     "city": "Bengaluru",
+     "night_cm_per_order": -1.77
+    }
+   ]
+  },
+  "Q8": {
+   "sql": "-- Q8\nSELECT round(100*avg((n>=2)::INT),2) AS night_repeat_pct FROM\n  (SELECT customer_id, count(*) n FROM orders WHERE post AND night GROUP BY 1);",
+   "rows": [
+    {
+     "night_repeat_pct": 85.72
+    }
+   ]
+  },
+  "Q9": {
+   "sql": "-- Q9\nSELECT night, round(100*sum(refund)/sum(gmv),3) AS refund_rate_pct FROM orders WHERE post GROUP BY 1 ORDER BY 1;",
+   "rows": [
+    {
+     "night": false,
+     "refund_rate_pct": 1.81
+    },
+    {
+     "night": true,
+     "refund_rate_pct": 2.719
+    }
+   ]
+  },
+  "Q10": {
+   "sql": "-- Q10\nSELECT (SELECT count(*) FROM typed)-(SELECT count(*) FROM dedup) AS duplicate_rows_removed;",
+   "rows": [
+    {
+     "duplicate_rows_removed": 3702
+    }
+   ]
+  },
+  "Q11": {
+   "sql": "-- Q11\nSELECT count(*) AS utc_rows FROM typed WHERE created_at LIKE '%Z';",
+   "rows": [
+    {
+     "utc_rows": 102224
+    }
+   ]
+  },
+  "Q12": {
+   "sql": "-- Q12\nWITH a AS (SELECT experiment_group grp, count(*) users FROM 'data/experiment_assignment.csv' GROUP BY 1),\nn AS (SELECT grp, count(*) orders FROM orders WHERE post AND night GROUP BY 1),\nx AS (SELECT grp, orders, users, orders*1.0/users AS per_user FROM a JOIN n USING(grp))\nSELECT *, round(100*(per_user/(SELECT per_user FROM x WHERE grp='control')-1),2) AS lift_pct FROM x ORDER BY grp;",
+   "rows": [
+    {
+     "grp": "control",
+     "orders": 13589,
+     "users": 20902,
+     "per_user": 0.6501291742,
+     "lift_pct": 0.0
+    },
+    {
+     "grp": "free_delivery",
+     "orders": 15754,
+     "users": 21098,
+     "per_user": 0.7467058489,
+     "lift_pct": 14.85
+    }
+   ]
+  }
+ },
+ "economics": {
+  "hour_band": [
+   {
+    "band": "00-02",
+    "gmv": 474.7330046971,
+    "discount": 10.7911514921,
+    "net_revenue": 113.5785708023,
+    "rider": 58.0,
+    "packaging": 7.0,
+    "store": 70.0699999144,
+    "margin": -21.4914291121
+   },
+   {
+    "band": "02-04",
+    "gmv": 475.9504863295,
+    "discount": 10.9646552141,
+    "net_revenue": 114.0437979192,
+    "rider": 58.0,
+    "packaging": 7.0,
+    "store": 70.6429484398,
+    "margin": -21.5991505206
+   },
+   {
+    "band": "06-12",
+    "gmv": 573.5120009822,
+    "discount": 11.6311216238,
+    "net_revenue": 138.6137934588,
+    "rider": 34.0,
+    "packaging": 7.0,
+    "store": 0.0,
+    "margin": 97.6137934588
+   },
+   {
+    "band": "12-17",
+    "gmv": 579.3716008622,
+    "discount": 11.7292712058,
+    "net_revenue": 139.8813125244,
+    "rider": 34.0,
+    "packaging": 7.0,
+    "store": 0.0,
+    "margin": 98.8813125244
+   },
+   {
+    "band": "17-22",
+    "gmv": 573.4846219894,
+    "discount": 11.7701981689,
+    "net_revenue": 138.5771732405,
+    "rider": 34.0,
+    "packaging": 7.0,
+    "store": 0.0,
+    "margin": 97.5771732405
+   },
+   {
+    "band": "22-24",
+    "gmv": 575.4791430131,
+    "discount": 11.7396540666,
+    "net_revenue": 139.0226875682,
+    "rider": 42.0,
+    "packaging": 7.0,
+    "store": 0.0,
+    "margin": 90.0226875682
+   }
+  ],
+  "city_band": [
+   {
+    "city": "Bengaluru",
+    "band": "00-02",
+    "margin": -1.9378311999
+   },
+   {
+    "city": "Bengaluru",
+    "band": "02-04",
+    "margin": -1.33604616
+   },
+   {
+    "city": "Bengaluru",
+    "band": "06-12",
+    "margin": 97.701331723
+   },
+   {
+    "city": "Bengaluru",
+    "band": "12-17",
+    "margin": 99.5011833106
+   },
+   {
+    "city": "Bengaluru",
+    "band": "17-22",
+    "margin": 96.972866739
+   },
+   {
+    "city": "Bengaluru",
+    "band": "22-24",
+    "margin": 88.8521816421
+   },
+   {
+    "city": "Gurugram",
+    "band": "00-02",
+    "margin": -50.9911376308
+   },
+   {
+    "city": "Gurugram",
+    "band": "02-04",
+    "margin": -49.8406035266
+   },
+   {
+    "city": "Gurugram",
+    "band": "06-12",
+    "margin": 98.1247445779
+   },
+   {
+    "city": "Gurugram",
+    "band": "12-17",
+    "margin": 99.3335971352
+   },
+   {
+    "city": "Gurugram",
+    "band": "17-22",
+    "margin": 98.03502144
+   },
+   {
+    "city": "Gurugram",
+    "band": "22-24",
+    "margin": 90.2628241287
+   },
+   {
+    "city": "Hyderabad",
+    "band": "00-02",
+    "margin": -52.462879991
+   },
+   {
+    "city": "Hyderabad",
+    "band": "02-04",
+    "margin": -51.3482372675
+   },
+   {
+    "city": "Hyderabad",
+    "band": "06-12",
+    "margin": 96.9426003983
+   },
+   {
+    "city": "Hyderabad",
+    "band": "12-17",
+    "margin": 98.1071158209
+   },
+   {
+    "city": "Hyderabad",
+    "band": "17-22",
+    "margin": 97.9948265597
+   },
+   {
+    "city": "Hyderabad",
+    "band": "22-24",
+    "margin": 91.3691767606
+   },
+   {
+    "city": "Mumbai",
+    "band": "00-02",
+    "margin": -9.2993658491
+   },
+   {
+    "city": "Mumbai",
+    "band": "02-04",
+    "margin": -9.6970775711
+   },
+   {
+    "city": "Mumbai",
+    "band": "06-12",
+    "margin": 97.6183391137
+   },
+   {
+    "city": "Mumbai",
+    "band": "12-17",
+    "margin": 98.389836819
+   },
+   {
+    "city": "Mumbai",
+    "band": "17-22",
+    "margin": 97.7411864759
+   },
+   {
+    "city": "Mumbai",
+    "band": "22-24",
+    "margin": 90.4052063107
+   }
+  ],
+  "refund_sensitivity": [
+   {
+    "treatment": "excluded",
+    "segment": "Bengaluru",
+    "margin": -1.7691879643
+   },
+   {
+    "treatment": "excluded",
+    "segment": "Gurugram",
+    "margin": -50.6546958962
+   },
+   {
+    "treatment": "excluded",
+    "segment": "Hyderabad",
+    "margin": -52.1430891919
+   },
+   {
+    "treatment": "excluded",
+    "segment": "Mumbai",
+    "margin": -9.4084008247
+   },
+   {
+    "treatment": "excluded",
+    "segment": "day",
+    "margin": 97.1742778527
+   },
+   {
+    "treatment": "excluded",
+    "segment": "night",
+    "margin": -21.5217745152
+   },
+   {
+    "treatment": "lose goods margin",
+    "segment": "Bengaluru",
+    "margin": -4.6924387289
+   },
+   {
+    "treatment": "lose goods margin",
+    "segment": "Gurugram",
+    "margin": -53.4876697843
+   },
+   {
+    "treatment": "lose goods margin",
+    "segment": "Hyderabad",
+    "margin": -54.673071804
+   },
+   {
+    "treatment": "lose goods margin",
+    "segment": "Mumbai",
+    "margin": -12.3390030982
+   },
+   {
+    "treatment": "lose goods margin",
+    "segment": "day",
+    "margin": 94.8829263431
+   },
+   {
+    "treatment": "lose goods margin",
+    "segment": "night",
+    "margin": -24.3633251951
+   },
+   {
+    "treatment": "lose full refund",
+    "segment": "Bengaluru",
+    "margin": -15.0566914399
+   },
+   {
+    "treatment": "lose full refund",
+    "segment": "Gurugram",
+    "margin": -63.5318499332
+   },
+   {
+    "treatment": "lose full refund",
+    "segment": "Hyderabad",
+    "margin": -63.6430101561
+   },
+   {
+    "treatment": "lose full refund",
+    "segment": "Mumbai",
+    "margin": -22.7293202496
+   },
+   {
+    "treatment": "lose full refund",
+    "segment": "day",
+    "margin": 86.7590437184
+   },
+   {
+    "treatment": "lose full refund",
+    "segment": "night",
+    "margin": -34.4379139693
+   }
+  ]
+ }
+}
